@@ -1,31 +1,75 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-[RequireComponent(typeof(Collider2D))]
 public class BotonFinal : MonoBehaviour
 {
     [Header("Escena")]
-    public string nombreEscenaSiguiente = "Menu";
+    public string nombreEscenaSiguiente = "AnimFinal";
 
     [Header("Jugador")]
+    public Transform jugador;
     public MonoBehaviour controlJugador;
+    public float distanciaInteraccion = 2.5f;
+
+    [Header("Cartel de la tecla")]
+    public GameObject carteldeE;
 
     private bool yaInteractuo = false;
 
-    private void OnMouseDown()
+    private void Start()
     {
-        if (!yaInteractuo)
+        MostrarCartel(false);
+
+        if (jugador == null && controlJugador != null)
         {
-            yaInteractuo = true;
-
-            if (controlJugador != null)
-            {
-                controlJugador.enabled = false;
-            }
-
-            
-            CargarEscenaSiguiente();
+            jugador = controlJugador.transform;
         }
+    }
+
+    private void Update()
+    {
+        bool disponible = PuedeInteractuar();
+
+        bool jugadorCerca = false;
+        if (jugador != null)
+        {
+            float distancia = Vector2.Distance(transform.position, jugador.position);
+            jugadorCerca = distancia <= distanciaInteraccion;
+        }
+
+        MostrarCartel(disponible && jugadorCerca && !yaInteractuo);
+
+        if (disponible && jugadorCerca && !yaInteractuo && Input.GetKeyDown(KeyCode.E))
+        {
+            Interactuar();
+        }
+    }
+
+    private void MostrarCartel(bool visible)
+    {
+        if (carteldeE != null && carteldeE.activeSelf != visible)
+        {
+            carteldeE.SetActive(visible);
+        }
+    }
+
+    private bool PuedeInteractuar()
+    {
+        if (PauseManager.GameIsPaused || LevelUIManager.PlacaAbierta || DialogoLog.HayDialogoActivo) return false;
+        return true;
+    }
+
+    private void Interactuar()
+    {
+        yaInteractuo = true;
+        MostrarCartel(false);
+
+        if (controlJugador != null)
+        {
+            controlJugador.enabled = false;
+        }
+
+        CargarEscenaSiguiente();
     }
 
     public void CargarEscenaSiguiente()
